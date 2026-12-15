@@ -8,6 +8,10 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+  pull-requests: write # the action's comment
+
 jobs:
   works:
     strategy:
@@ -24,6 +28,7 @@ jobs:
           start: python3 -m http.server 8000 --bind 127.0.0.1 --directory test/site
           url: http://127.0.0.1:8000/
           report-name: bugsitter-works-${{ matrix.os }}
+          comment: ${{ matrix.os == 'ubuntu-latest' }}
       - name: Check the outputs
         env:
           PASSED: ${{ steps.bugsitter.outputs.passed }}
@@ -51,6 +56,7 @@ jobs:
           start: python3 -m http.server 8000 --bind 127.0.0.1 --directory test/site
           url: http://127.0.0.1:8000/
           report-name: bugsitter-breaks-${{ matrix.os }}
+          comment: ${{ matrix.os == 'ubuntu-latest' }}
       - name: The action failed, as it should
         env:
           OUTCOME: ${{ steps.bugsitter.outcome }}

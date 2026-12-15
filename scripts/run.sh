@@ -62,29 +62,16 @@ cloud=""
   echo "cloud-url=$cloud"
 } >> "$GITHUB_OUTPUT"
 
+# shellcheck source=lib.sh
+. "$(dirname "$0")/lib.sh"
 base=$(jq -r '.baseUrl // empty' "$folder/summary.json")
-if [ "$fail" -gt 0 ]; then head="❌ $fail of $total checks look broken"
-elif [ "$unfinished" -gt 0 ]; then head="⚠️ $pass of $total checks work; $unfinished couldn't be finished"
-else head="✅ All $total checks work"; fi
 {
-  echo "### Bugsitter: $head"
+  echo "### Bugsitter: $(headline "$folder/summary.json")"
   echo
-  [ -n "$base" ] && echo "Site: $base"
+  echo "$(counts "$folder/summary.json")${base:+ · $base}"
   echo
-  echo "| Works | Looks broken | Couldn't finish | Not sure |"
-  echo "|---:|---:|---:|---:|"
-  echo "| $pass | $fail | $blocked | $inconclusive |"
-  echo
-  if [ $((fail + unfinished)) -gt 0 ]; then
-    echo "| Check | Result | Why |"
-    echo "|---|---|---|"
-    jq -r '
-      def cell: tostring | gsub("[\r\n]+"; " ") | gsub("\\|"; "\\|") | if length > 300 then .[0:300] + "…" else . end;
-      .scenarios[] | select(.verdict != "pass") |
-      "| \(.feature) › \(.name | cell) | \({"fail":"looks broken","blocked":"couldn’t finish","inconclusive":"not sure"}[.verdict] // .verdict) | \(.reason // "" | cell) |"
-    ' "$folder/summary.json"
-    echo
-  fi
+  table=$(problems "$folder/summary.json")
+  [ -n "$table" ] && echo "$table" && echo
   [ -n "$cloud" ] && echo "**[Open this run on Bugsitter Cloud]($cloud)**" && echo
   echo "The full report is in the run's artifact (report.html)."
 } >> "$GITHUB_STEP_SUMMARY"
