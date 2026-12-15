@@ -32,8 +32,23 @@ esac
 if [ -x "$DIR/bugsitter" ] && [ "$("$DIR/bugsitter" --version 2>/dev/null)" = "$version" ]; then
   echo "Bugsitter $version is already installed."
 else
-  curl -fsSL "https://github.com/$REPO/releases/download/cli-v$version/install.sh" |
-    BUGSITTER_VERSION="$version" BUGSITTER_INSTALL_DIR="$DIR" sh
+  case "$(uname -s)" in Darwin) os=apple-darwin ;; *) os=unknown-linux-gnu ;; esac
+  case "$(uname -m)" in arm64 | aarch64) arch=aarch64 ;; x86_64 | amd64) arch=x86_64 ;; *) fail "unsupported processor $(uname -m)" ;; esac
+  name="bugsitter-${version}-${arch}-${os}"
+  url="https://github.com/$REPO/releases/download/cli-v${version}/${name}.tar.gz"
+  tmp=$(mktemp -d)
+  echo "Downloading Bugsitter ${version} (${arch}-${os})"
+  curl -fsSL "$url" -o "$tmp/$name.tar.gz" || fail "Download failed: $url"
+  if curl -fsSL "$url.sha256" -o "$tmp/sum" 2>/dev/null; then
+    want=$(cut -d' ' -f1 "$tmp/sum")
+    if command -v sha256sum >/dev/null; then got=$(sha256sum "$tmp/$name.tar.gz" | cut -d' ' -f1); else got=$(shasum -a 256 "$tmp/$name.tar.gz" | cut -d' ' -f1); fi
+    [ "$want" = "$got" ] || fail "Checksum mismatch for $name.tar.gz"
+  fi
+  tar -xzf "$tmp/$name.tar.gz" -C "$tmp"
+  mkdir -p "$DIR"
+  for f in bugsitter bugsitter-engine bugsitter-tui; do install -m 755 "$tmp/$name/$f" "$DIR/$f"; done
+  rm -rf "$tmp"
+  echo "Installed Bugsitter $("$DIR/bugsitter" --version) in $DIR."
 fi
 echo "$DIR" >> "$GITHUB_PATH"
 echo "version=$version" >> "$GITHUB_OUTPUT"
