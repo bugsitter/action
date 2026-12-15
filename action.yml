@@ -46,7 +46,7 @@ inputs:
     description: A Bugsitter Cloud upload token (a secret). With it, the run uploads check by check as it goes.
     default: ""
   comment:
-    description: On a pull request, write the result as a comment and edit it on later runs. Needs `permissions: pull-requests: write`.
+    description: "On a pull request, write the result as a comment and edit it on later runs. Needs `permissions: pull-requests: write`."
     default: "true"
   comment-key:
     description: Tells this step's comment apart from another Bugsitter step's on the same pull request (default, the workflow, job and report name).
