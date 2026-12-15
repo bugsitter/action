@@ -6,7 +6,9 @@ headline() {
   jq -r '
     (.counts.pass // 0) as $p | (.counts.fail // 0) as $f |
     ((.counts.blocked // 0) + (.counts.inconclusive // 0)) as $u | ($p + $f + $u) as $t |
-    if $f > 0 then "❌ \($f) of \($t) checks look broken"
+    if $f > 0 and $t == 1 then "❌ The check looks broken"
+    elif $f > 0 then "❌ \($f) of \($t) checks \(if $f == 1 then "looks" else "look" end) broken"
+    elif $u > 0 and $t == 1 then "⚠️ The check couldn’t be finished"
     elif $u > 0 then "⚠️ \($p) of \($t) checks work; \($u) couldn’t be finished"
     elif $t == 1 then "✅ The check works"
     else "✅ All \($t) checks work" end
