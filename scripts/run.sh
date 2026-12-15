@@ -70,6 +70,10 @@ base=$(jq -r '.baseUrl // empty' "$folder/summary.json")
   echo
   echo "$(counts "$folder/summary.json")${base:+ · $base}"
   echo
+  reqs=$(requirements "$folder/summary.json")
+  [ -n "$reqs" ] && echo "Requirements: $reqs" && echo
+  list=$(unproven "$folder/summary.json")
+  [ -n "$list" ] && echo "$list" && echo
   table=$(problems "$folder/summary.json")
   [ -n "$table" ] && echo "$table" && echo
   [ -n "$cloud" ] && echo "**[Open this run on Bugsitter Cloud]($cloud)**" && echo

@@ -67,7 +67,8 @@ jobs:
 
 On a pull request, the action writes the result as a comment and edits that same comment on every
 new push: whether the checks work, the commit, the address tested, the checks that didn't work with
-the reason, and links to the run on Bugsitter Cloud, the run's summary and the report. A pull request
+the reason, the requirements the run proved or broke ("6 of 7 proven · breaks R5", when checks
+carry `@R` tags), and links to the run on Bugsitter Cloud, the run's summary and the report. A pull request
 from a fork gets a read-only token, so there the results stay on the run's summary page.
 `comment: false` turns the comment off.
 

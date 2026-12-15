@@ -45,3 +45,26 @@ problems() {
     end
   ' "$1"
 }
+
+# requirements <summary.json>: "6 of 7 proven · breaks R5", or nothing when no check claims a
+# requirement (their @R tags).
+requirements() {
+  jq -r '
+    .requirementResults // empty | .results as $r |
+    ([$r[] | select(.verdict == "pass")] | length) as $p |
+    [$r[] | select(.verdict == "fail") | .id] as $broken |
+    [$r[] | select(.verdict != "pass" and .verdict != "fail") | .id] as $unsure |
+    "\($p) of \($r | length) proven"
+      + (if ($broken | length) > 0 then " · breaks \($broken | join(", "))" else "" end)
+      + (if ($unsure | length) > 0 then " · not sure: \($unsure | join(", "))" else "" end)
+  ' "$1"
+}
+
+# unproven <summary.json>: the requirements not proven, one per line, or nothing.
+unproven() {
+  jq -r '
+    def cell: tostring | gsub("[\r\n]+"; " ") | if length > 200 then .[0:200] + "…" else . end;
+    .requirementResults.results[]? | select(.verdict != "pass") |
+    "- \(if .verdict == "fail" then "❌ Breaks" else "⚠️ Not proven:" end) **\(.id)** \(.text | cell)"
+  ' "$1"
+}

@@ -31,12 +31,16 @@ body=$(
   echo "| 🔨 Commit | $sha |"
   echo "| 🌐 Tested | ${base:-the site}${env:+ ($env)}${took:+ in $took} |"
   echo "| 📊 Checks | $(counts "$summary") |"
+  reqs=$(requirements "$summary")
+  [ -n "$reqs" ] && echo "| 📌 Requirements | $reqs |"
   [ -n "$cloud" ] && echo "| ☁️ Bugsitter Cloud | [Open this run]($cloud): each check's steps and screenshots |"
   if [ -n "${ARTIFACT_URL:-}" ]; then
     echo "| 📋 Report | [Run summary]($run) · [report.html (zip)]($ARTIFACT_URL) |"
   else
     echo "| 📋 Report | [Run summary]($run) |"
   fi
+  list=$(unproven "$summary")
+  [ -n "$list" ] && echo && echo "$list"
   table=$(problems "$summary")
   [ -n "$table" ] && echo && echo "$table"
   echo
