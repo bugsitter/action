@@ -1,0 +1,81 @@
+{
+  "version": 2,
+  "scenario": "The home page links to the About page",
+  "feature": "Test site",
+  "stepsHash": "a9b53834ea24",
+  "steps": [
+    "Given I am on the home page",
+    "Then I see the heading \"Bugsitter action test\"",
+    "When I open \"About\" from the menu",
+    "Then I see the heading \"About this test\""
+  ],
+  "recordedAt": "2026-12-15T01:23:01.276Z",
+  "source": "learned",
+  "approved": true,
+  "entries": [
+    {
+      "type": "action",
+      "step": "Given I am on the home page",
+      "tool": "navigate",
+      "args": {
+        "url": "/"
+      },
+      "summary": "open 127.0.0.1:8000/"
+    },
+    {
+      "type": "check",
+      "step": "Then I see the heading \"Bugsitter action test\"",
+      "tool": "check_text",
+      "args": {
+        "text": "Bugsitter action test",
+        "present": true
+      },
+      "expected": "page shows \"Bugsitter action test\""
+    },
+    {
+      "type": "action",
+      "step": "When I open \"About\" from the menu",
+      "tool": "click",
+      "args": {},
+      "locator": {
+        "role": "link",
+        "name": "About",
+        "exact": true,
+        "count": 1,
+        "fallbacks": [
+          {
+            "role": "link",
+            "name": "About",
+            "count": 1
+          },
+          {
+            "role": "link",
+            "name": "About",
+            "css": "a[href=\"/about.html\"]",
+            "count": 1
+          }
+        ]
+      },
+      "summary": "click link \"About\""
+    },
+    {
+      "type": "check",
+      "step": "Then I see the heading \"About this test\"",
+      "tool": "check_text",
+      "args": {
+        "text": "About this test",
+        "present": true
+      },
+      "expected": "page shows \"About this test\""
+    },
+    {
+      "type": "check",
+      "step": "Then I see the heading \"About this test\"",
+      "tool": "check_url",
+      "args": {
+        "contains": "/about.html"
+      },
+      "expected": "URL contains \"/about.html\""
+    }
+  ]
+}

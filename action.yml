@@ -1,0 +1,143 @@
+name: Bugsitter
+description: Replay your site's plain-English checks in a real browser, without AI, and upload the results to Bugsitter Cloud.
+author: Bugsitter
+branding:
+  icon: check-circle
+  color: purple
+
+inputs:
+  project:
+    description: The folder that holds your site's bugsitter/ folder.
+    default: .
+  env:
+    description: The environment from bugsitter/config.yaml (default, its default_env).
+    default: ""
+  url:
+    description: Test this address instead of the environment's, for example the app this job started (http://127.0.0.1:3000/).
+    default: ""
+  start:
+    description: A command that starts your app in the background before the checks run, for example `npm start`.
+    default: ""
+  wait-for:
+    description: An address to wait for before the checks run (default, `url` when `start` is set).
+    default: ""
+  wait-timeout:
+    description: Seconds to wait for it.
+    default: "120"
+  grep:
+    description: Only checks whose feature or name contains this text.
+    default: ""
+  tags:
+    description: Only checks with these tags (comma-separated).
+    default: ""
+  parallel:
+    description: How many checks run at once.
+    default: "3"
+  ai:
+    description: Let Claude Code learn and repair checks in CI (needs ANTHROPIC_API_KEY and Claude Code). Default, replay recorded steps only.
+    default: "false"
+  strict:
+    description: Fail the job when a check can't be finished or Bugsitter isn't sure, not only when one looks broken.
+    default: "true"
+  args:
+    description: More options for `bugsitter run`, as you'd type them.
+    default: ""
+  cloud-token:
+    description: A Bugsitter Cloud upload token (a secret). With it, the run uploads check by check as it goes.
+    default: ""
+  report:
+    description: Keep the run's report as a workflow artifact.
+    default: "true"
+  report-name:
+    description: The artifact's name (default, bugsitter-<job id>).
+    default: ""
+  version:
+    description: "The Bugsitter command line to install: 2 (the newest 2.x), 2.6, 2.6.2, or latest."
+    default: "2"
+
+outputs:
+  passed:
+    description: Checks that work.
+    value: ${{ steps.run.outputs.passed }}
+  failed:
+    description: Checks that look broken.
+    value: ${{ steps.run.outputs.failed }}
+  unfinished:
+    description: Checks Bugsitter couldn't finish or wasn't sure about (blocked or inconclusive).
+    value: ${{ steps.run.outputs.unfinished }}
+  total:
+    description: Checks run.
+    value: ${{ steps.run.outputs.total }}
+  run-folder:
+    description: The run's folder, with report.html, summary.json, junit.xml and ctrf.json.
+    value: ${{ steps.run.outputs.folder }}
+  cloud-url:
+    description: The run on Bugsitter Cloud, when it was uploaded.
+    value: ${{ steps.run.outputs.cloud-url }}
+  version:
+    description: The Bugsitter command line that ran.
+    value: ${{ steps.install.outputs.version }}
+
+runs:
+  using: composite
+  steps:
+    - name: Install Bugsitter
+      id: install
+      shell: sh
+      env:
+        BUGSITTER_VERSION: ${{ inputs.version }}
+        GITHUB_TOKEN: ${{ github.token }}
+      run: sh "$GITHUB_ACTION_PATH/scripts/install.sh"
+
+    - name: Start the app
+      if: inputs.start != ''
+      shell: bash
+      env:
+        START: ${{ inputs.start }}
+      run: |
+        nohup bash -c "$START" > "$RUNNER_TEMP/bugsitter-start.log" 2>&1 &
+        echo "Started: $START (output in the step 'Show the app's output' if a check fails)"
+
+    - name: Wait for the app
+      if: inputs.start != '' || inputs.wait-for != ''
+      shell: bash
+      env:
+        WAIT_FOR: ${{ inputs.wait-for || inputs.url }}
+        TIMEOUT: ${{ inputs.wait-timeout }}
+      run: sh "$GITHUB_ACTION_PATH/scripts/wait.sh"
+
+    - name: Run the checks
+      id: run
+      shell: bash
+      env:
+        PROJECT: ${{ inputs.project }}
+        ENV_NAME: ${{ inputs.env }}
+        URL: ${{ inputs.url }}
+        GREP: ${{ inputs.grep }}
+        TAGS: ${{ inputs.tags }}
+        PARALLEL: ${{ inputs.parallel }}
+        AI: ${{ inputs.ai }}
+        STRICT: ${{ inputs.strict }}
+        ARGS: ${{ inputs.args }}
+        BUGSITTER_CLOUD_TOKEN: ${{ inputs.cloud-token || env.BUGSITTER_CLOUD_TOKEN }}
+      run: bash "$GITHUB_ACTION_PATH/scripts/run.sh"
+
+    - name: Show the app's output
+      if: always() && inputs.start != '' && steps.run.outputs.exit != '0'
+      shell: bash
+      run: tail -n 100 "$RUNNER_TEMP/bugsitter-start.log" || true
+
+    - name: Keep the report
+      if: always() && inputs.report == 'true' && steps.run.outputs.folder != ''
+      uses: actions/upload-artifact@v4
+      with:
+        name: ${{ inputs.report-name || format('bugsitter-{0}', github.job) }}
+        path: ${{ steps.run.outputs.folder }}
+        retention-days: 14
+
+    - name: Pass or fail
+      if: always() && steps.run.outputs.exit != ''
+      shell: bash
+      env:
+        EXIT: ${{ steps.run.outputs.exit }}
+      run: exit "$EXIT"

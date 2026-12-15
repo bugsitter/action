@@ -1,0 +1,31 @@
+name: Set up Bugsitter
+description: Install the Bugsitter command line and the browser it uses, then run your own bugsitter commands.
+author: Bugsitter
+branding:
+  icon: download
+  color: purple
+
+inputs:
+  version:
+    description: "The Bugsitter command line to install: 2 (the newest 2.x), 2.6, 2.6.2, or latest."
+    default: "2"
+  browser:
+    description: Also download the browser checks use (and, on Linux, Chromium's libraries).
+    default: "true"
+
+outputs:
+  version:
+    description: The Bugsitter command line that was installed.
+    value: ${{ steps.install.outputs.version }}
+
+runs:
+  using: composite
+  steps:
+    - name: Install Bugsitter
+      id: install
+      shell: sh
+      env:
+        BUGSITTER_VERSION: ${{ inputs.version }}
+        BUGSITTER_BROWSER: ${{ inputs.browser }}
+        GITHUB_TOKEN: ${{ github.token }}
+      run: sh "$GITHUB_ACTION_PATH/../scripts/install.sh"

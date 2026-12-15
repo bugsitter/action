@@ -1,0 +1,12 @@
+# The action's test site: served by its workflow with python3 -m http.server.
+model:
+  driver: claude-code
+
+default_env: local
+
+environments:
+  local:
+    url: http://127.0.0.1:8000/
+    mode: read-only
+
+commands: {}

@@ -1,0 +1,81 @@
+# Tests the action on Linux and macOS: a site whose check works, the same site
+# broken (the job must fail), and setup on its own.
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  works:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./
+        id: bugsitter
+        with:
+          project: test/site
+          start: python3 -m http.server 8000 --bind 127.0.0.1 --directory test/site
+          url: http://127.0.0.1:8000/
+          report-name: bugsitter-works-${{ matrix.os }}
+      - name: Check the outputs
+        env:
+          PASSED: ${{ steps.bugsitter.outputs.passed }}
+          TOTAL: ${{ steps.bugsitter.outputs.total }}
+          VERSION: ${{ steps.bugsitter.outputs.version }}
+        run: |
+          echo "passed=$PASSED total=$TOTAL version=$VERSION"
+          test "$PASSED" = 1 && test "$TOTAL" = 1 && test -n "$VERSION"
+
+  breaks:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Break the site
+        run: rm test/site/about.html
+      - uses: ./
+        id: bugsitter
+        continue-on-error: true
+        with:
+          project: test/site
+          start: python3 -m http.server 8000 --bind 127.0.0.1 --directory test/site
+          url: http://127.0.0.1:8000/
+          report-name: bugsitter-breaks-${{ matrix.os }}
+      - name: The action failed, as it should
+        env:
+          OUTCOME: ${{ steps.bugsitter.outcome }}
+          FAILED: ${{ steps.bugsitter.outputs.failed }}
+        run: |
+          echo "outcome=$OUTCOME failed=$FAILED"
+          test "$OUTCOME" = failure && test "$FAILED" = 1
+
+  setup:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        version: ["2", "2.6.2"]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./setup
+        id: setup
+        with:
+          version: ${{ matrix.version }}
+          browser: "false"
+      - name: bugsitter is on the PATH
+        env:
+          VERSION: ${{ steps.setup.outputs.version }}
+        run: |
+          bugsitter --version
+          test "$(bugsitter --version)" = "$VERSION"
