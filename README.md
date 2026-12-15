@@ -48,6 +48,10 @@ name: Bugsitter · pull request
 on:
   pull_request:
 
+permissions:
+  contents: read
+  pull-requests: write # for the comment
+
 jobs:
   sit:
     runs-on: ubuntu-latest
@@ -60,6 +64,12 @@ jobs:
           url: http://127.0.0.1:4173/
           cloud-token: ${{ secrets.BUGSITTER_CLOUD_TOKEN }}
 ```
+
+On a pull request, the action writes the result as a comment and edits that same comment on every
+new push: whether the checks work, the commit, the address tested, the checks that didn't work with
+the reason, and links to the run on Bugsitter Cloud, the run's summary and the report. A pull request
+from a fork gets a read-only token, so there the results stay on the run's summary page.
+`comment: false` turns the comment off.
 
 ## Inputs
 
@@ -78,6 +88,8 @@ jobs:
 | `strict` | `true` | Fail the job when a check can't be finished or Bugsitter isn't sure, not only when one looks broken. |
 | `args` | | More options for `bugsitter run`. |
 | `cloud-token` | | A Bugsitter Cloud upload token: the run uploads check by check as it goes. |
+| `comment` | `true` | On a pull request, write the result as a comment and edit it on later runs (needs `pull-requests: write`). |
+| `comment-key` | the workflow, job and report name | Tells comments apart when several Bugsitter steps run on the same pull request. |
 | `report` | `true` | Keep the run's report as an artifact. |
 | `report-name` | `bugsitter-<job id>` | The artifact's name. |
 | `version` | `2` | The command line: `2` (the newest 2.x), `2.6`, `2.6.2`, or `latest`. |

@@ -45,6 +45,12 @@ inputs:
   cloud-token:
     description: A Bugsitter Cloud upload token (a secret). With it, the run uploads check by check as it goes.
     default: ""
+  comment:
+    description: On a pull request, write the result as a comment and edit it on later runs. Needs `permissions: pull-requests: write`.
+    default: "true"
+  comment-key:
+    description: Tells this step's comment apart from another Bugsitter step's on the same pull request (default, the workflow, job and report name).
+    default: ""
   report:
     description: Keep the run's report as a workflow artifact.
     default: "true"
@@ -128,12 +134,23 @@ runs:
       run: tail -n 100 "$RUNNER_TEMP/bugsitter-start.log" || true
 
     - name: Keep the report
+      id: report
       if: always() && inputs.report == 'true' && steps.run.outputs.folder != ''
       uses: actions/upload-artifact@v4
       with:
         name: ${{ inputs.report-name || format('bugsitter-{0}', github.job) }}
         path: ${{ steps.run.outputs.folder }}
         retention-days: 14
+
+    - name: Comment on the pull request
+      if: always() && inputs.comment == 'true' && steps.run.outputs.folder != '' && github.event.pull_request.number
+      shell: bash
+      env:
+        FOLDER: ${{ steps.run.outputs.folder }}
+        KEY: ${{ inputs.comment-key || format('{0}/{1}/{2}', github.workflow, github.job, inputs.report-name) }}
+        ARTIFACT_URL: ${{ steps.report.outputs.artifact-url }}
+        GITHUB_TOKEN: ${{ github.token }}
+      run: bash "$GITHUB_ACTION_PATH/scripts/comment.sh"
 
     - name: Pass or fail
       if: always() && steps.run.outputs.exit != ''
