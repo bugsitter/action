@@ -17,7 +17,10 @@ headline() {
 
 # counts <summary.json>: "25 work · 0 look broken · 0 couldn't finish · 0 not sure"
 counts() {
-  jq -r '"\(.counts.pass // 0) work · \(.counts.fail // 0) look broken · \(.counts.blocked // 0) couldn’t finish · \(.counts.inconclusive // 0) not sure"' "$1"
+  jq -r '
+    (.counts.pass // 0) as $p | (.counts.fail // 0) as $f |
+    "\($p) \(if $p == 1 then "works" else "work" end) · \($f) \(if $f == 1 then "looks" else "look" end) broken · \(.counts.blocked // 0) couldn’t finish · \(.counts.inconclusive // 0) not sure"
+  ' "$1"
 }
 
 # took <summary.json>: "1m 12s"
